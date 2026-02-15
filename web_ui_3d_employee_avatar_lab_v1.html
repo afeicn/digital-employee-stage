@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D数字员工形象实验舱</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080f12'/%3E%3Cpath d='M14 18h36v30H14z' fill='%2315d9bd'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23080f12'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070f12;
+      --panel: #0f1f25;
+      --panel-2: #102a33;
+      --line: rgba(137, 239, 225, 0.22);
+      --line-strong: rgba(137, 239, 225, 0.56);
+      --text: #e8fffa;
+      --text-dim: #90b8b0;
+      --accent: #1be3c1;
+      --warn: #ff9a56;
+      --busy: #ff7043;
+      --idle: #85a8a0;
+      --work: #ffd166;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 16px 28px rgba(3, 10, 12, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 8% 10%, #17343e 0%, #070f12 42%, #04080a 100%);
+      color: var(--text);
+      font-family: "Noto Sans SC", sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.25;
+      z-index: 0;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(16, 42, 51, 0.85), rgba(7, 13, 16, 0.95));
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 38px;
+      line-height: 0.92;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--text-dim);
+      font-size: 12px;
+      letter-spacing: 0.35px;
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: rgba(10, 20, 24, 0.72);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .stat strong {
+      color: #ffd166;
+      margin-left: 6px;
+      font-size: 13px;
+    }
+
+    .layout {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 320px minmax(420px, 1fr) 350px;
+      gap: 12px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, rgba(15, 31, 37, 0.95), rgba(7, 12, 16, 0.96));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-hd {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .panel-note {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .roster {
+      max-height: 620px;
+      overflow: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .emp-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      background: rgba(9, 18, 22, 0.78);
+      cursor: pointer;
+    }
+
+    .emp-card.selected {
+      border-color: var(--line-strong);
+      box-shadow: inset 0 0 0 1px rgba(27, 227, 193, 0.3);
+    }
+
+    .emp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .emp-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .emp-role {
+      margin-top: 2px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .status {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 11px;
+      padding: 3px 8px;
+      font-weight: 700;
+    }
+
+    .status.idle {
+      color: var(--idle);
+    }
+
+    .status.working {
+      color: var(--work);
+    }
+
+    .status.busy {
+      color: var(--busy);
+    }
+
+    .card-actions {
+      margin-top: 9px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      background: rgba(11, 23, 28, 0.84);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      border-color: rgba(27, 227, 193, 0.62);
+      background: linear-gradient(135deg, #1be3c1, #66f2de);
+      color: #062127;
+      font-weight: 700;
+    }
+
+    .btn.warn {
+      border-color: rgba(255, 154, 86, 0.45);
+      background: rgba(255, 154, 86, 0.14);
+    }
+
+    .viewer-wrap {
+      display: grid;
+      grid-template-rows: auto minmax(420px, 1fr) auto;
+      min-height: 680px;
+    }
+
+    .viewer-meta {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-name {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .viewer-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 11px;
+      padding: 4px 8px;
+      color: var(--accent);
+      background: rgba(11, 24, 29, 0.78);
+      white-space: nowrap;
+    }
+
+    #scene {
+      width: 100%;
+      height: 100%;
+      min-height: 450px;
+      display: block;
+      background: radial-gradient(circle at 50% 20%, rgba(27, 227, 193, 0.06), rgba(5, 9, 12, 0.9));
+    }
+
+    .camera-log {
+      border-top: 1px solid var(--line);
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .camera-text {
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .controls {
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .control {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .control label {
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .control select,
+    .control input[type="color"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(10, 20, 24, 0.9);
+      color: var(--text);
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    .tips {
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.45;
+      background: rgba(9, 18, 22, 0.7);
+    }
+
+    .state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 6px;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    @media (max-width: 1260px) {
+      .layout {
+        grid-template-columns: 280px minmax(380px, 1fr) 300px;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .viewer-wrap {
+        min-height: 560px;
+      }
+      #scene {
+        min-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hud">
+      <div>
+        <h1 class="title">3D Employee Avatar Lab</h1>
+        <p class="subtitle">拟人形象 · 独立换装 · 状态可视化（为后续正式建模打样）</p>
+      </div>
+      <div class="hud-stats">
+        <div class="stat">员工总数<strong id="empTotal">0</strong></div>
+        <div class="stat">已雇佣<strong id="empHired">0</strong></div>
+        <div class="stat">工作中<strong id="empActive">0</strong></div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-hd">
+          <h2 class="panel-title">员工列表（市场 + 已雇佣）</h2>
+          <span class="panel-note">点击卡片切换 3D 角色</span>
+        </div>
+        <div class="roster" id="roster"></div>
+      </section>
+
+      <section class="panel viewer-wrap">
+        <div class="viewer-meta">
+          <div>
+            <div class="viewer-name" id="viewerName">--</div>
+            <div class="viewer-sub" id="viewerSub">--</div>
+          </div>
+          <div class="badge" id="viewerStatus">状态：--</div>
+        </div>
+        <canvas id="scene"></canvas>
+        <div class="camera-log">
+          <div class="camera-text" id="cameraText">镜头待命中...</div>
+          <button class="btn" id="snapshotBtn">记录镜头事件</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-hd">
+          <h2 class="panel-title">换装控制台</h2>
+          <span class="panel-note">每个员工单独保存造型</span>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="themeSelect">服装主题</label>
+            <select id="themeSelect">
+              <option value="formal">职业正装</option>
+              <option value="casual">轻松休闲</option>
+              <option value="cyber">未来作战</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="hairSelect">发型</label>
+            <select id="hairSelect">
+              <option value="short">短发</option>
+              <option value="bun">丸子头</option>
+              <option value="pony">马尾</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="gearSelect">配件</label>
+            <select id="gearSelect">
+              <option value="none">无配件</option>
+              <option value="glasses">眼镜</option>
+              <option value="headset">耳机麦克风</option>
+              <option value="cap">作战帽</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="primaryColor">主色</label>
+            <input id="primaryColor" type="color" value="#1be3c1" />
+          </div>
+          <div class="control">
+            <label for="secondaryColor">辅色</label>
+            <input id="secondaryColor" type="color" value="#ffd166" />
+          </div>
+          <div class="control">
+            <label for="stateSelect">工作状态</label>
+            <select id="stateSelect">
+              <option value="idle">待命</option>
+              <option value="working">工作中</option>
+              <option value="busy">忙碌</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn primary" id="saveLookBtn">保存当前员工造型</button>
+            <button class="btn warn" id="summonBtn">召唤执行任务</button>
+          </div>
+          <div class="tips">
+            说明：当前为 3D 原型，已实现“按员工独立换装”能力。后续可替换为真实 GLB 人物模型，并扩展为服装商城、稀有皮肤、企业制服模板。
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    const employees = [
+      { id: "emp-01", name: "凌析", role: "简历解析专员", hired: true, status: "working", task: "批量简历解析" },
+      { id: "emp-02", name: "弦目", role: "岗位匹配官", hired: true, status: "busy", task: "多岗位筛选复核" },
+      { id: "emp-03", name: "诺言", role: "候选人沟通助理", hired: false, status: "idle", task: "等待雇佣" },
+      { id: "emp-04", name: "曜序", role: "风险复核官", hired: true, status: "idle", task: "等待召唤" },
+      { id: "emp-05", name: "青弈", role: "面试联络官", hired: false, status: "idle", task: "等待雇佣" }
+    ];
+
+    const defaultLooks = {
+      "emp-01": { theme: "formal", hair: "short", gear: "headset", primary: "#24d6bf", secondary: "#ffd166" },
+      "emp-02": { theme: "cyber", hair: "bun", gear: "glasses", primary: "#00d1ff", secondary: "#ff885a" },
+      "emp-03": { theme: "casual", hair: "pony", gear: "none", primary: "#86e57f", secondary: "#ffd166" },
+      "emp-04": { theme: "formal", hair: "short", gear: "cap", primary: "#ffd166", secondary: "#24d6bf" },
+      "emp-05": { theme: "casual", hair: "bun", gear: "glasses", primary: "#b794f6", secondary: "#ffd166" }
+    };
+
+    const lookStoreKey = "dep-3d-look-store-v1";
+    const savedLooks = JSON.parse(localStorage.getItem(lookStoreKey) || "{}");
+    const looks = { ...defaultLooks, ...savedLooks };
+
+    let selectedId = employees[0].id;
+    let currentAvatar = null;
+    let currentParts = null;
+
+    const rosterEl = document.getElementById("roster");
+    const viewerName = document.getElementById("viewerName");
+    const viewerSub = document.getElementById("viewerSub");
+    const viewerStatus = document.getElementById("viewerStatus");
+    const cameraText = document.getElementById("cameraText");
+    const empTotal = document.getElementById("empTotal");
+    const empHired = document.getElementById("empHired");
+    const empActive = document.getElementById("empActive");
+
+    const themeSelect = document.getElementById("themeSelect");
+    const hairSelect = document.getElementById("hairSelect");
+    const gearSelect = document.getElementById("gearSelect");
+    const primaryColor = document.getElementById("primaryColor");
+    const secondaryColor = document.getElementById("secondaryColor");
+    const stateSelect = document.getElementById("stateSelect");
+    const saveLookBtn = document.getElementById("saveLookBtn");
+    const summonBtn = document.getElementById("summonBtn");
+    const snapshotBtn = document.getElementById("snapshotBtn");
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x070f12, 11, 22);
+
+    const canvas = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(2.9, 2.2, 4.4);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.target.set(0, 1.15, 0);
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 7.5;
+
+    const hemi = new THREE.HemisphereLight(0xa6f7ea, 0x132228, 0.95);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xdffff8, 1.1);
+    keyLight.position.set(3, 5, 2);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffb37b, 0.65);
+    rimLight.position.set(-3, 2, -2);
+    scene.add(rimLight);
+
+    const floorGeo = new THREE.CylinderGeometry(2.2, 2.6, 0.15, 48);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x12232b,
+      metalness: 0.45,
+      roughness: 0.38
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.position.set(0, -0.08, 0);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ringGeo = new THREE.TorusGeometry(2.25, 0.02, 12, 80);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x1be3c1, transparent: true, opacity: 0.35 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.02;
+    scene.add(ring);
+
+    const holoScreenGeo = new THREE.PlaneGeometry(1.2, 0.72);
+    const holoScreenMat = new THREE.MeshBasicMaterial({
+      color: 0x25ffd8,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide
+    });
+    const holoScreen = new THREE.Mesh(holoScreenGeo, holoScreenMat);
+    holoScreen.position.set(0.92, 1.24, 0.22);
+    holoScreen.rotation.y = -0.65;
+    scene.add(holoScreen);
+
+    const statusOrbGeo = new THREE.SphereGeometry(0.1, 20, 20);
+    const statusOrbMat = new THREE.MeshStandardMaterial({
+      color: 0x85a8a0,
+      emissive: 0x85a8a0,
+      emissiveIntensity: 0.4,
+      roughness: 0.2,
+      metalness: 0.6
+    });
+    const statusOrb = new THREE.Mesh(statusOrbGeo, statusOrbMat);
+    statusOrb.position.set(-0.98, 1.55, 0.44);
+    scene.add(statusOrb);
+
+    function fit() {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, rect.width);
+      const height = Math.max(340, rect.height);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf8c8ab, roughness: 0.48, metalness: 0.08 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x121619, roughness: 0.72, metalness: 0.15 });
+
+    function createAvatarBase() {
+      const root = new THREE.Group();
+
+      const torso = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.34, 0.68, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1be3c1, roughness: 0.44, metalness: 0.25 })
+      );
+      torso.position.y = 0.9;
+      root.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 32), skinMat);
+      head.position.y = 1.64;
+      root.add(head);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 16), skinMat);
+      neck.position.y = 1.28;
+      root.add(neck);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0c1316 });
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 16), eyeMat);
+      const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 16), eyeMat);
+      leftEye.position.set(-0.1, 1.67, 0.28);
+      rightEye.position.set(0.1, 1.67, 0.28);
+      root.add(leftEye, rightEye);
+
+      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 10, 20, Math.PI), darkMat);
+      mouth.position.set(0, 1.55, 0.28);
+      mouth.rotation.z = Math.PI;
+      root.add(mouth);
+
+      const leftArm = new THREE.Group();
+      const rightArm = new THREE.Group();
+      const armGeo = new THREE.CapsuleGeometry(0.09, 0.5, 8, 16);
+      const leftArmMesh = new THREE.Mesh(armGeo, skinMat);
+      const rightArmMesh = new THREE.Mesh(armGeo, skinMat);
+      leftArmMesh.position.y = -0.25;
+      rightArmMesh.position.y = -0.25;
+      leftArm.add(leftArmMesh);
+      rightArm.add(rightArmMesh);
+      leftArm.position.set(-0.47, 1.15, 0);
+      rightArm.position.set(0.47, 1.15, 0);
+      leftArm.rotation.z = 0.22;
+      rightArm.rotation.z = -0.22;
+      root.add(leftArm, rightArm);
+
+      const leftLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.58, 8, 16), darkMat);
+      const rightLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.58, 8, 16), darkMat);
+      leftLeg.position.set(-0.18, 0.22, 0);
+      rightLeg.position.set(0.18, 0.22, 0);
+      root.add(leftLeg, rightLeg);
+
+      const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.09, 0.33), darkMat);
+      const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.09, 0.33), darkMat);
+      leftShoe.position.set(-0.18, -0.15, 0.08);
+      rightShoe.position.set(0.18, -0.15, 0.08);
+      root.add(leftShoe, rightShoe);
+
+      const hairGroup = new THREE.Group();
+      root.add(hairGroup);
+
+      const gearGroup = new THREE.Group();
+      root.add(gearGroup);
+
+      return {
+        root,
+        torso,
+        head,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        leftShoe,
+        rightShoe,
+        hairGroup,
+        gearGroup
+      };
+    }
+
+    function clearGroup(group) {
+      while (group.children.length) {
+        const child = group.children.pop();
+        child.geometry?.dispose?.();
+        child.material?.dispose?.();
+      }
+    }
+
+    function buildHair(parts, style, primaryHex) {
+      clearGroup(parts.hairGroup);
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(primaryHex).offsetHSL(0, 0.07, -0.32),
+        roughness: 0.52,
+        metalness: 0.08
+      });
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+      cap.position.set(0, 1.76, 0);
+      parts.hairGroup.add(cap);
+
+      if (style === "bun") {
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 18), hairMat);
+        bun.position.set(0, 1.94, -0.16);
+        parts.hairGroup.add(bun);
+      }
+
+      if (style === "pony") {
+        const pony = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.26, 6, 10), hairMat);
+        pony.position.set(0, 1.68, -0.28);
+        pony.rotation.x = -0.22;
+        parts.hairGroup.add(pony);
+      }
+    }
+
+    function buildGear(parts, gear, secondaryHex) {
+      clearGroup(parts.gearGroup);
+      const gearMat = new THREE.MeshStandardMaterial({ color: secondaryHex, roughness: 0.34, metalness: 0.58 });
+      const darkGearMat = new THREE.MeshStandardMaterial({ color: 0x111518, roughness: 0.72, metalness: 0.12 });
+
+      if (gear === "glasses") {
+        const left = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.011, 8, 20), darkGearMat);
+        const right = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.011, 8, 20), darkGearMat);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), darkGearMat);
+        left.position.set(-0.1, 1.67, 0.29);
+        right.position.set(0.1, 1.67, 0.29);
+        bridge.position.set(0, 1.67, 0.29);
+        parts.gearGroup.add(left, right, bridge);
+      }
+
+      if (gear === "headset") {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.016, 10, 36, Math.PI), darkGearMat);
+        band.position.set(0, 1.72, 0);
+        band.rotation.z = Math.PI;
+        const earLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), gearMat);
+        const earRight = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), gearMat);
+        earLeft.rotation.z = Math.PI / 2;
+        earRight.rotation.z = Math.PI / 2;
+        earLeft.position.set(-0.3, 1.63, 0.01);
+        earRight.position.set(0.3, 1.63, 0.01);
+        const mic = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.14, 4, 8), darkGearMat);
+        mic.position.set(0.2, 1.53, 0.18);
+        mic.rotation.x = 0.7;
+        parts.gearGroup.add(band, earLeft, earRight, mic);
+      }
+
+      if (gear === "cap") {
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.14, 24), gearMat);
+        top.position.set(0, 1.86, 0);
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.022, 0.16), darkGearMat);
+        brim.position.set(0, 1.81, 0.18);
+        parts.gearGroup.add(top, brim);
+      }
+    }
+
+    function applyTheme(parts, look) {
+      const primary = new THREE.Color(look.primary);
+      const secondary = new THREE.Color(look.secondary);
+
+      if (look.theme === "formal") {
+        parts.torso.material.color.set(primary.clone().multiplyScalar(0.85));
+        parts.leftLeg.material.color.set(0x1a2328);
+        parts.rightLeg.material.color.set(0x1a2328);
+        parts.leftShoe.material.color.set(0x111518);
+        parts.rightShoe.material.color.set(0x111518);
+      } else if (look.theme === "casual") {
+        parts.torso.material.color.set(primary);
+        parts.leftLeg.material.color.set(primary.clone().offsetHSL(0, -0.12, -0.22));
+        parts.rightLeg.material.color.set(primary.clone().offsetHSL(0, -0.12, -0.22));
+        parts.leftShoe.material.color.set(secondary.clone().offsetHSL(0, -0.1, -0.3));
+        parts.rightShoe.material.color.set(secondary.clone().offsetHSL(0, -0.1, -0.3));
+      } else {
+        parts.torso.material.color.set(primary.clone().offsetHSL(0.04, 0.04, -0.08));
+        parts.leftLeg.material.color.set(0x102d38);
+        parts.rightLeg.material.color.set(0x102d38);
+        parts.leftShoe.material.color.set(secondary.clone().offsetHSL(0, 0.06, -0.32));
+        parts.rightShoe.material.color.set(secondary.clone().offsetHSL(0, 0.06, -0.32));
+      }
+
+      buildHair(parts, look.hair, look.primary);
+      buildGear(parts, look.gear, look.secondary);
+    }
+
+    function statusText(status) {
+      if (status === "working") return "工作中";
+      if (status === "busy") return "忙碌";
+      return "待命";
+    }
+
+    function statusColor(status) {
+      if (status === "working") return 0xffd166;
+      if (status === "busy") return 0xff7043;
+      return 0x85a8a0;
+    }
+
+    function selectedEmployee() {
+      return employees.find((e) => e.id === selectedId);
+    }
+
+    function currentLook() {
+      return looks[selectedId];
+    }
+
+    function hydrateControls() {
+      const look = currentLook();
+      const emp = selectedEmployee();
+      themeSelect.value = look.theme;
+      hairSelect.value = look.hair;
+      gearSelect.value = look.gear;
+      primaryColor.value = look.primary;
+      secondaryColor.value = look.secondary;
+      stateSelect.value = emp.status;
+    }
+
+    function syncHeader() {
+      const emp = selectedEmployee();
+      viewerName.textContent = `${emp.name} · 3D数字员工`;
+      viewerSub.textContent = `${emp.role}｜当前任务：${emp.task}`;
+      viewerStatus.innerHTML = `<span class="state-dot" style="color:#${statusColor(emp.status).toString(16).padStart(6, "0")}"></span>状态：${statusText(emp.status)}`;
+      cameraText.textContent = `CAM-${emp.id.toUpperCase()}：${emp.name} ${statusText(emp.status)}，正在 ${emp.task}`;
+    }
+
+    function syncStats() {
+      const total = employees.length;
+      const hired = employees.filter((e) => e.hired).length;
+      const active = employees.filter((e) => e.status === "working" || e.status === "busy").length;
+      empTotal.textContent = String(total);
+      empHired.textContent = String(hired);
+      empActive.textContent = String(active);
+    }
+
+    function renderRoster() {
+      rosterEl.innerHTML = employees.map((emp) => `
+        <article class="emp-card ${emp.id === selectedId ? "selected" : ""}" data-id="${emp.id}">
+          <div class="emp-top">
+            <div>
+              <div class="emp-name">${emp.name}</div>
+              <div class="emp-role">${emp.role}</div>
+            </div>
+            <span class="status ${emp.status}">${statusText(emp.status)}</span>
+          </div>
+          <div class="card-actions">
+            ${emp.hired
+              ? `<button class="btn" data-act="focus" data-id="${emp.id}">查看形象</button>`
+              : `<button class="btn primary" data-act="hire" data-id="${emp.id}">雇佣</button>`}
+            ${emp.hired
+              ? `<button class="btn warn" data-act="task" data-id="${emp.id}">派发任务</button>`
+              : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function rebuildAvatar() {
+      const emp = selectedEmployee();
+      const look = currentLook();
+
+      if (currentAvatar) {
+        scene.remove(currentAvatar);
+      }
+
+      currentParts = createAvatarBase();
+      currentAvatar = currentParts.root;
+      currentAvatar.position.y = 0.02;
+      scene.add(currentAvatar);
+
+      applyTheme(currentParts, look);
+      statusOrb.material.color.set(statusColor(emp.status));
+      statusOrb.material.emissive.set(statusColor(emp.status));
+
+      syncHeader();
+      hydrateControls();
+    }
+
+    function updateLookFromControls() {
+      const look = looks[selectedId];
+      look.theme = themeSelect.value;
+      look.hair = hairSelect.value;
+      look.gear = gearSelect.value;
+      look.primary = primaryColor.value;
+      look.secondary = secondaryColor.value;
+      applyTheme(currentParts, look);
+    }
+
+    function setStatusForSelected(status) {
+      const emp = selectedEmployee();
+      emp.status = status;
+      if (status === "idle") emp.task = "等待召唤";
+      if (status === "working") emp.task = "执行筛选任务";
+      if (status === "busy") emp.task = "高负载并发处理";
+      statusOrb.material.color.set(statusColor(status));
+      statusOrb.material.emissive.set(statusColor(status));
+      renderRoster();
+      syncStats();
+      syncHeader();
+    }
+
+    function saveCurrentLook() {
+      localStorage.setItem(lookStoreKey, JSON.stringify(looks));
+      cameraText.textContent = `镜头记录：${selectedEmployee().name} 的新造型已保存。`;
+    }
+
+    function hireEmployee(id) {
+      const target = employees.find((e) => e.id === id);
+      if (!target || target.hired) return;
+      target.hired = true;
+      target.status = "idle";
+      target.task = "等待召唤";
+      selectedId = id;
+      renderRoster();
+      rebuildAvatar();
+      syncStats();
+      cameraText.textContent = `镜头记录：${target.name} 已完成雇佣，可开始换装与调度。`;
+    }
+
+    function assignTask(id) {
+      const target = employees.find((e) => e.id === id);
+      if (!target || !target.hired) return;
+      target.status = Math.random() > 0.64 ? "busy" : "working";
+      target.task = ["批量初筛", "岗位匹配复核", "候选人亮点评估", "面试邀约草拟"][Math.floor(Math.random() * 4)];
+      if (target.id === selectedId) {
+        stateSelect.value = target.status;
+        syncHeader();
+      }
+      renderRoster();
+      syncStats();
+      cameraText.textContent = `CAM-${target.id.toUpperCase()}：${target.name} 正在 ${target.task}。`;
+    }
+
+    rosterEl.addEventListener("click", (event) => {
+      const btn = event.target.closest("button");
+      const card = event.target.closest(".emp-card");
+
+      if (btn) {
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if (act === "hire") hireEmployee(id);
+        if (act === "task") assignTask(id);
+        if (act === "focus") {
+          selectedId = id;
+          renderRoster();
+          rebuildAvatar();
+        }
+        return;
+      }
+
+      if (card) {
+        selectedId = card.dataset.id;
+        renderRoster();
+        rebuildAvatar();
+      }
+    });
+
+    [themeSelect, hairSelect, gearSelect, primaryColor, secondaryColor].forEach((el) => {
+      el.addEventListener("input", updateLookFromControls);
+    });
+
+    stateSelect.addEventListener("change", () => {
+      setStatusForSelected(stateSelect.value);
+    });
+
+    saveLookBtn.addEventListener("click", saveCurrentLook);
+
+    summonBtn.addEventListener("click", () => {
+      assignTask(selectedId);
+      stateSelect.value = selectedEmployee().status;
+    });
+
+    snapshotBtn.addEventListener("click", () => {
+      const emp = selectedEmployee();
+      cameraText.textContent = `镜头快照 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })}：${emp.name} / ${statusText(emp.status)} / ${emp.task}`;
+    });
+
+    window.addEventListener("resize", fit);
+    fit();
+    renderRoster();
+    syncStats();
+    rebuildAvatar();
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      const dt = clock.getDelta();
+      const t = clock.elapsedTime;
+      controls.update();
+
+      if (currentAvatar) {
+        const emp = selectedEmployee();
+        const sway = Math.sin(t * 1.2) * 0.02;
+        currentAvatar.position.x = sway;
+
+        if (emp.status === "idle") {
+          currentAvatar.rotation.y = Math.sin(t * 0.7) * 0.07;
+          currentParts.leftArm.rotation.x = Math.sin(t * 1.2) * 0.06;
+          currentParts.rightArm.rotation.x = -Math.sin(t * 1.2) * 0.06;
+          holoScreen.material.opacity = 0.12 + Math.sin(t * 1.6) * 0.03;
+        } else if (emp.status === "working") {
+          currentAvatar.rotation.y = Math.sin(t * 1.8) * 0.04;
+          currentParts.leftArm.rotation.x = -0.35 + Math.sin(t * 6) * 0.16;
+          currentParts.rightArm.rotation.x = -0.3 + Math.cos(t * 6.4) * 0.16;
+          holoScreen.material.opacity = 0.25 + Math.sin(t * 4) * 0.1;
+        } else {
+          currentAvatar.rotation.y = Math.sin(t * 2.7) * 0.09;
+          currentParts.leftArm.rotation.x = -0.48 + Math.sin(t * 11) * 0.25;
+          currentParts.rightArm.rotation.x = -0.45 + Math.cos(t * 11.5) * 0.25;
+          holoScreen.material.opacity = 0.34 + Math.sin(t * 8.5) * 0.16;
+        }
+      }
+
+      ring.rotation.z += dt * 0.22;
+      statusOrb.position.y = 1.55 + Math.sin(t * 2.1) * 0.04;
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
