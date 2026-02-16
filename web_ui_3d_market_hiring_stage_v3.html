@@ -1295,7 +1295,7 @@
 
     const marketCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
     const DEFAULT_MARKET_TARGET = new THREE.Vector3(0, 1, 0);
-    const DEFAULT_MARKET_CAMERA_POS = new THREE.Vector3(0, 3.8, 7.2);
+    const DEFAULT_MARKET_CAMERA_POS = new THREE.Vector3(0, 4.5, 9.5);
     const DEFAULT_MARKET_DISTANCE = DEFAULT_MARKET_CAMERA_POS.distanceTo(DEFAULT_MARKET_TARGET);
     marketCamera.position.copy(DEFAULT_MARKET_CAMERA_POS);
     marketCamera.lookAt(DEFAULT_MARKET_TARGET);
@@ -1312,8 +1312,8 @@
     marketControls.target.copy(DEFAULT_MARKET_TARGET);
     marketControls.minPolarAngle = Math.PI * 0.3;
     marketControls.maxPolarAngle = Math.PI * 0.58;
-    marketControls.minDistance = 3.2;
-    marketControls.maxDistance = 10.5;
+    marketControls.minDistance = 4.0;
+    marketControls.maxDistance = 14.0;
     marketControls.saveState();
     const marketRaycaster = new THREE.Raycaster();
     const marketPointer = new THREE.Vector2();
@@ -1505,7 +1505,7 @@
     hiredScene.fog = new THREE.Fog(0x060e12, 8, 20);
 
     const hiredCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    hiredCamera.position.set(3.1, 2.2, 4.7);
+    hiredCamera.position.set(3.8, 2.8, 6.2);
 
     const hiredRenderer = new THREE.WebGLRenderer({ canvas: hiredCanvas, antialias: true, alpha: true });
     hiredRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1515,8 +1515,8 @@
     hiredControls.enableDamping = true;
     hiredControls.target.set(0, 1.15, 0);
     hiredControls.maxPolarAngle = Math.PI * 0.49;
-    hiredControls.minDistance = 2.5;
-    hiredControls.maxDistance = 7.5;
+    hiredControls.minDistance = 3.5;
+    hiredControls.maxDistance = 10.0;
 
     hiredScene.add(new THREE.HemisphereLight(0xb1fff1, 0x102027, 0.98));
     const hiredKey = new THREE.DirectionalLight(0xe8fffb, 1.08);
